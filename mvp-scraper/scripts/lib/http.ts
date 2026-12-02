@@ -58,7 +58,12 @@ export class HttpClient {
             ...init.headers,
           },
         }));
-        body = await response.text();
+        if (response.ok) {
+          body = await response.text();
+        } else {
+          await response.body?.cancel().catch(() => {});
+          body = "";
+        }
       } catch (error) {
         if (attempt === 4) throw new NetworkError(url, error);
         this.log(`Network error; retry ${attempt + 1}/4 for ${url}`);
