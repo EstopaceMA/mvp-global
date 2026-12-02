@@ -49,7 +49,7 @@ jobs:
 
       - name: Collect a fresh complete snapshot
         timeout-minutes: 240
-        run: npm --prefix mvp-scraper run scrape -- --page-size 0 --enrich --delay-ms 1000 --concurrency 1
+        run: npm --prefix mvp-scraper run scrape -- --page-size 0 --enrich --delay-ms 1000 --concurrency 4
 
       - name: Validate and import changed profiles
         run: npm run data:import -- --skip-unchanged --report "$RUNNER_TEMP/mvp-refresh-report.json"

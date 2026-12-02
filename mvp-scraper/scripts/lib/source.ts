@@ -102,14 +102,14 @@ export function searchPayload(pageIndex: number, pageSize: number, query: string
   };
 }
 
-export function discoverApiOrigin(script: string): string {
+export function discoverApiOrigins(script: string): string[] {
   const match = script.match(/Object\.freeze\((\{[\s\S]*\})\)\s*;?\s*$/);
   if (!match?.[1]) throw new Error("Could not read the site's runtime configuration; no JavaScript was executed.");
   const config = object(JSON.parse(match[1]), "runtime configuration");
   const values = object(config.values, "runtime values");
-  const origin = values.REACT_APP_BACKEND_HOST_AFD || values.REACT_APP_BACKEND_HOST;
-  if (origin !== "https://mavenapi-prod.microsoft.com" && origin !== "https://mavenapi-prod.azurewebsites.net") {
+  const origins = [values.REACT_APP_BACKEND_HOST_AFD, values.REACT_APP_BACKEND_HOST].filter(Boolean);
+  if (!origins.length || origins.some(origin => origin !== "https://mavenapi-prod.microsoft.com" && origin !== "https://mavenapi-prod.azurewebsites.net")) {
     throw new Error("The public API host changed. Review scripts/lib/source.ts before continuing.");
   }
-  return origin;
+  return [...new Set(origins)] as string[];
 }

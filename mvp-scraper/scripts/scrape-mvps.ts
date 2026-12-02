@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { createRequire } from "node:module";
 import { crawl, createApi, freshCheckpoint, makeExport, validateCheckpoint } from "./lib/crawl.js";
 import { HttpClient } from "./lib/http.js";
-import { discoverApiOrigin, SITE_ORIGIN, SOURCE_URL } from "./lib/source.js";
+import { discoverApiOrigins, SITE_ORIGIN, SOURCE_URL } from "./lib/source.js";
 
 const robotsParser = createRequire(import.meta.url)("robots-parser") as typeof import("robots-parser").default;
 
@@ -79,9 +79,9 @@ Enrichment sends one extra request per profile. Check coverage before publishing
   assertAllowed(`${SITE_ORIGIN}/runtime-configuration.js`);
   const crawlDelay = robots.getCrawlDelay("MvpGlobalDirectoryScraper");
   if (crawlDelay && interval < crawlDelay * 1000) throw new Error(`Use --delay-ms ${crawlDelay * 1000} or greater to respect the source's crawl delay.`);
-  const origin = discoverApiOrigin(await client.text(`${SITE_ORIGIN}/runtime-configuration.js`));
-  console.error(`Using public source ${origin}; checkpoint: ${checkpointPath}`);
-  await crawl(state, createApi(origin, client), {
+  const origins = discoverApiOrigins(await client.text(`${SITE_ORIGIN}/runtime-configuration.js`));
+  console.error(`Using public source ${origins[0]}; checkpoint: ${checkpointPath}`);
+  await crawl(state, createApi(origins, client), {
     maxPages, enrich: values.enrich!, concurrency, assertProfileAllowed: assertAllowed,
     save: checkpoint => atomicJson(checkpointPath, checkpoint), log: console.error,
   });
