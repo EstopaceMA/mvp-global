@@ -1,4 +1,4 @@
-import { HttpError } from "./http.js";
+import { HttpError, NetworkError } from "./http.js";
 import { enrichProfile, parseSearch, searchPayload, SOURCE_URL, type MvpProfile } from "./source.js";
 
 export interface CrawlConfig {
@@ -22,10 +22,25 @@ export interface PublicApi {
   profile(id: string): Promise<unknown>;
 }
 
-export function createApi(origin: string, client: { json(url: string, payload?: unknown): Promise<unknown> }): PublicApi {
+export function createApi(origins: string[], client: { json(url: string, payload?: unknown): Promise<unknown> }, log: (message: string) => void = console.error): PublicApi {
+  const [primary, fallback] = origins;
+  if (!primary) throw new Error("No public API host was configured.");
+  let activeOrigin = primary;
+  const request = async (path: string, payload?: unknown) => {
+    const origin = activeOrigin;
+    try {
+      return await client.json(`${origin}${path}`, payload);
+    } catch (error) {
+      if (!(error instanceof NetworkError) || !fallback || origin === fallback) throw error;
+      const result = await client.json(`${fallback}${path}`, payload);
+      activeOrigin = fallback;
+      log(`Public API network failure; using configured backend ${fallback}`);
+      return result;
+    }
+  };
   return {
-    search: (page, config) => client.json(`${origin}/api/CommunityLeaders/search/`, searchPayload(page, config.pageSize, config.query, config.country)),
-    profile: id => client.json(`${origin}/api/mvp/UserProfiles/public/${encodeURIComponent(id)}`),
+    search: (page, config) => request("/api/CommunityLeaders/search/", searchPayload(page, config.pageSize, config.query, config.country)),
+    profile: id => request(`/api/mvp/UserProfiles/public/${encodeURIComponent(id)}`),
   };
 }
 

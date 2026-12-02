@@ -82,6 +82,7 @@ The public website's JavaScript was inspected to identify these requests:
 - Optional `GET /api/mvp/UserProfiles/public/{id}` for public award categories and technology areas.
 
 These are the anonymous endpoints used by the website, not a documented supported integration API. The adapter may need updates when the site changes. The scraper checks the site's robots.txt for search/profile access, uses no authentication, retries temporary network/server errors with backoff, honors `Retry-After`, and stops on access denials. Missing public profiles (404/410) are marked unavailable. A newly private profile stops enrichment so stale public data can be reviewed in a fresh run.
+If the site's preferred API host exhausts its network retries, the scraper tries the alternate backend host only when that host is present in the site's runtime configuration and matches the reviewed host allowlist. HTTP errors, access denials, and invalid responses never trigger a fallback.
 
 ## Verify
 

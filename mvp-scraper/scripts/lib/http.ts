@@ -6,6 +6,12 @@ export class HttpError extends Error {
   }
 }
 
+export class NetworkError extends Error {
+  constructor(url: string, cause: unknown) {
+    super(`Request failed for ${url}`, { cause });
+  }
+}
+
 export function retryDelay(value: string | null, fallback: number, now = Date.now()): number {
   if (!value) return fallback;
   const seconds = Number(value);
@@ -54,7 +60,7 @@ export class HttpClient {
         }));
         body = await response.text();
       } catch (error) {
-        if (attempt === 4) throw new Error(`Request failed for ${url}`, { cause: error });
+        if (attempt === 4) throw new NetworkError(url, error);
         this.log(`Network error; retry ${attempt + 1}/4 for ${url}`);
         await this.sleep(2000 * 2 ** attempt);
         continue;

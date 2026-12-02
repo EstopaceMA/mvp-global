@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { crawl, freshCheckpoint, makeExport, validateCheckpoint, type Checkpoint, type PublicApi } from "../scripts/lib/crawl.js";
-import { HttpClient, HttpError, retryDelay } from "../scripts/lib/http.js";
+import { crawl, createApi, freshCheckpoint, makeExport, validateCheckpoint, type Checkpoint, type PublicApi } from "../scripts/lib/crawl.js";
+import { HttpClient, HttpError, NetworkError, retryDelay } from "../scripts/lib/http.js";
 import { splitByCountry } from "../scripts/lib/countries.js";
-import { discoverApiOrigin, enrichProfile, normalizeSummary, parseSearch, searchPayload } from "../scripts/lib/source.js";
+import { discoverApiOrigins, enrichProfile, normalizeSummary, parseSearch, searchPayload } from "../scripts/lib/source.js";
 
 const observed = "2026-09-21T00:00:00.000Z";
 const config = { pageSize: 2, query: "", country: "" };
@@ -72,14 +72,45 @@ test("rejects schema changes, wrong programs, private details, and mismatched id
 });
 
 test("discovers the public host without executing script code; filters always retain MVP", () => {
-  const script = 'window.__MAVEN_RUNTIME_CONFIGURATION__ = Object.freeze({"values":{"REACT_APP_BACKEND_HOST_AFD":"https://mavenapi-prod.microsoft.com"}});';
-  assert.equal(discoverApiOrigin(script), "https://mavenapi-prod.microsoft.com");
-  assert.throws(() => discoverApiOrigin(script.replace("mavenapi-prod.microsoft.com", "example.com")), /host changed/);
-  assert.throws(() => discoverApiOrigin("runArbitraryCode()"), /configuration/);
+  const script = 'window.__MAVEN_RUNTIME_CONFIGURATION__ = Object.freeze({"values":{"REACT_APP_BACKEND_HOST_AFD":"https://mavenapi-prod.microsoft.com","REACT_APP_BACKEND_HOST":"https://mavenapi-prod.azurewebsites.net"}});';
+  assert.deepEqual(discoverApiOrigins(script), ["https://mavenapi-prod.microsoft.com", "https://mavenapi-prod.azurewebsites.net"]);
+  assert.deepEqual(discoverApiOrigins(script.replace(',"REACT_APP_BACKEND_HOST":"https://mavenapi-prod.azurewebsites.net"', "")), ["https://mavenapi-prod.microsoft.com"]);
+  assert.deepEqual(discoverApiOrigins(script.replace("https://mavenapi-prod.microsoft.com", "")), ["https://mavenapi-prod.azurewebsites.net"]);
+  assert.throws(() => discoverApiOrigins(script.replace("mavenapi-prod.azurewebsites.net", "example.com")), /host changed/);
+  assert.throws(() => discoverApiOrigins(script.replace("mavenapi-prod.microsoft.com", "example.com")), /host changed/);
+  assert.throws(() => discoverApiOrigins("runArbitraryCode()"), /configuration/);
   const payload = searchPayload(2, 50, "Azure", "Philippines");
   assert.deepEqual(payload.program, ["MVP"]);
   assert.deepEqual(payload.countryRegionList, ["Philippines"]);
   assert.equal(payload.pageIndex, 2);
+});
+
+test("falls back to the configured backend only for exhausted network errors", async () => {
+  const primary = "https://mavenapi-prod.microsoft.com";
+  const fallback = "https://mavenapi-prod.azurewebsites.net";
+  const calls: string[] = [];
+  const api = createApi([primary, fallback], {
+    json: async url => {
+      calls.push(url);
+      if (url.startsWith(primary)) throw new NetworkError(url, new Error("timeout"));
+      return page([1], 1);
+    },
+  }, () => {});
+  assert.deepEqual(await api.search(1, config), page([1], 1));
+  await api.profile(row(1).userProfileIdentifier);
+  assert.equal(calls.length, 3);
+  assert.ok(calls[0]?.startsWith(primary));
+  assert.ok(calls.slice(1).every(url => url.startsWith(fallback)));
+
+  for (const error of [new HttpError(403, `${primary}/api/CommunityLeaders/search/`), new Error("Invalid JSON")]) {
+    const attempted: string[] = [];
+    const denied = createApi([primary, fallback], { json: async url => { attempted.push(url); throw error; } }, () => {});
+    await assert.rejects(denied.search(1, config), thrown => thrown === error);
+    assert.equal(attempted.length, 1);
+  }
+
+  const alone = createApi([primary], { json: async url => { throw new NetworkError(url, new Error("timeout")); } }, () => {});
+  await assert.rejects(alone.search(1, config), NetworkError);
 });
 
 test("partial export resumes pagination and enriches all profiles, without re-fetching completed details", async () => {
@@ -193,6 +224,9 @@ test("network failures are retried with bounded exponential backoff", async () =
   assert.deepEqual(await client.json("https://example.invalid"), { ok: true });
   assert.equal(attempts, 5);
   assert.deepEqual(waits.filter(wait => wait > 0), [2000, 4000, 8000, 16000]);
+
+  const exhausted = new HttpClient(0, async () => { throw new Error("timeout"); }, async () => {}, () => {});
+  await assert.rejects(exhausted.json("https://example.invalid"), NetworkError);
 });
 
 test("concurrent requests share one request-start rate limiter", async () => {
