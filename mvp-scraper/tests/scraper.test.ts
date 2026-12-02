@@ -174,11 +174,25 @@ test("retry limit, long server pause, and malformed JSON cannot silently succeed
   let clock = 100_000;
   const failures = new HttpClient(0, async () => { attempts++; return new Response("error", { status: 503 }); }, async ms => { clock += ms; }, () => {}, () => clock);
   await assert.rejects(failures.json("https://example.invalid"), /HTTP 503/);
-  assert.equal(attempts, 4);
+  assert.equal(attempts, 5);
   const paused = new HttpClient(0, async () => new Response("wait", { status: 429, headers: { "Retry-After": "3600" } }), async () => {}, () => {});
   await assert.rejects(paused.json("https://example.invalid"), /Resume later/);
   const html = new HttpClient(0, async () => new Response("<html>error</html>"), async () => {}, () => {});
   await assert.rejects(html.json("https://example.invalid"), /Expected JSON/);
+});
+
+test("network failures are retried with bounded exponential backoff", async () => {
+  let attempts = 0;
+  const waits: number[] = [];
+  const client = new HttpClient(0, async () => {
+    attempts++;
+    if (attempts < 5) throw new Error("temporary network failure");
+    return Response.json({ ok: true });
+  }, async ms => { waits.push(ms); }, () => {});
+
+  assert.deepEqual(await client.json("https://example.invalid"), { ok: true });
+  assert.equal(attempts, 5);
+  assert.deepEqual(waits.filter(wait => wait > 0), [2000, 4000, 8000, 16000]);
 });
 
 test("concurrent requests share one request-start rate limiter", async () => {
