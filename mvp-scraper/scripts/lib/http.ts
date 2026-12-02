@@ -40,7 +40,7 @@ export class HttpClient {
   }
 
   async text(url: string, init: RequestInit = {}): Promise<string> {
-    for (let attempt = 0; attempt <= 3; attempt++) {
+    for (let attempt = 0; attempt <= 4; attempt++) {
       let response: Response;
       let body: string;
       try {
@@ -54,16 +54,16 @@ export class HttpClient {
         }));
         body = await response.text();
       } catch (error) {
-        if (attempt === 3) throw new Error(`Request failed for ${url}`, { cause: error });
-        this.log(`Network error; retry ${attempt + 1}/3 for ${url}`);
+        if (attempt === 4) throw new Error(`Request failed for ${url}`, { cause: error });
+        this.log(`Network error; retry ${attempt + 1}/4 for ${url}`);
         await this.sleep(2000 * 2 ** attempt);
         continue;
       }
       if (response.ok) return body;
-      if ((response.status === 429 || response.status >= 500) && attempt < 3) {
+      if ((response.status === 429 || response.status >= 500) && attempt < 4) {
         const wait = retryDelay(response.headers.get("retry-after"), 2000 * 2 ** attempt, this.now());
         if (wait > 120_000) throw new Error(`Server requested a ${Math.ceil(wait / 1000)}s pause. Resume later; checkpoint retained.`);
-        this.log(`HTTP ${response.status}; retry ${attempt + 1}/3 in ${Math.ceil(wait / 1000)}s`);
+        this.log(`HTTP ${response.status}; retry ${attempt + 1}/4 in ${Math.ceil(wait / 1000)}s`);
         this.blockedUntil = Math.max(this.blockedUntil, this.now() + wait);
         await this.sleep(wait);
         continue;
