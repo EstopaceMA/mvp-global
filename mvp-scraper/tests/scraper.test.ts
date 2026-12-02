@@ -92,15 +92,15 @@ test("falls back to the configured backend only for exhausted network errors", a
   const api = createApi([primary, fallback], {
     json: async url => {
       calls.push(url);
-      if (url.startsWith(primary)) throw new NetworkError(url, new Error("timeout"));
+      if (new URL(url).origin === primary) throw new NetworkError(url, new Error("timeout"));
       return page([1], 1);
     },
   }, () => {});
   assert.deepEqual(await api.search(1, config), page([1], 1));
   await api.profile(row(1).userProfileIdentifier);
   assert.equal(calls.length, 3);
-  assert.ok(calls[0]?.startsWith(primary));
-  assert.ok(calls.slice(1).every(url => url.startsWith(fallback)));
+  assert.equal(new URL(calls[0]!).origin, primary);
+  assert.ok(calls.slice(1).every(url => new URL(url).origin === fallback));
 
   for (const error of [new HttpError(403, `${primary}/api/CommunityLeaders/search/`), new Error("Invalid JSON")]) {
     const attempted: string[] = [];
