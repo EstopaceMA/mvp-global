@@ -1,5 +1,35 @@
 import { test, expect } from "@playwright/test";
 
+test("profile country follows the name without shrinking its touch target", async ({ page }) => {
+  await page.goto("/mvps?q=Abdul%20Mhanni");
+  const card = page.locator(".profile-card").first();
+  await expect(card.locator(".profile-name-link")).toHaveText("Abdul Mhanni");
+
+  for (const width of ["", "100px"]) {
+    await card.locator(".profile-top > .min-w-0").evaluate((element, value) => {
+      (element as HTMLElement).style.width = value;
+    }, width);
+    const layout = await card.evaluate(element => {
+      const link = element.querySelector<HTMLElement>(".profile-name-link")!;
+      const heading = link.parentElement!;
+      const country = element.querySelector<HTMLElement>(".profile-country")!;
+      const nameBox = heading.getBoundingClientRect();
+      const countryBox = country.getBoundingClientRect();
+      const lineHeight = parseFloat(getComputedStyle(heading).lineHeight);
+      return {
+        gap: countryBox.top - nameBox.bottom,
+        lines: nameBox.height / lineHeight,
+        touchHeight: parseFloat(getComputedStyle(link, "::after").height),
+        touchTarget: document.elementFromPoint(nameBox.left + 1, nameBox.bottom - 43) === link,
+      };
+    });
+    expect(layout.gap).toBeCloseTo(6, 1);
+    expect(layout.lines).toBeCloseTo(width ? 2 : 1, 2);
+    expect(layout.touchHeight).toBeGreaterThanOrEqual(44);
+    expect(layout.touchTarget).toBe(true);
+  }
+});
+
 test("light is the default and a saved dark theme keeps the browser color in sync", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/mvps");
