@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search, SlidersHorizontal, X, Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CountryFlag } from "@/components/country-flag";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { countries, formatCount, manifest } from "@/lib/catalog";
@@ -41,7 +42,7 @@ function ExpertisePicker({ kind, value, facet, onSelect }: { kind: keyof typeof 
   }, [open, activeIndex, query]);
   return <Popover open={open} onOpenChange={next => { setOpen(next); if (next) { setQuery(""); setActive(0); } }}>
     <span id={`${id}-selection`} className="sr-only">{selected}</span>
-    <PopoverTrigger asChild><Button variant="outline" role="combobox" aria-expanded={open} aria-controls={open ? `${id}-list` : undefined} aria-label={label} aria-describedby={`${id}-selection`} title={selected} className={`expertise-picker filter-select ${kind}-picker`}><span>{labels.length > 1 ? `${labels.length} ${plural}` : selected}</span><ChevronDown size={13}/></Button></PopoverTrigger>
+    <PopoverTrigger asChild><Button variant="outline" role="combobox" aria-expanded={open} aria-controls={open ? `${id}-list` : undefined} aria-label={label} aria-describedby={`${id}-selection`} title={selected} className={`expertise-picker filter-select ${kind}-picker`}><span className="picker-selection">{kind === "country" && value.length === 1 ? <CountryFlag countryCode={countries.find(country => country.slug === value[0])?.id} countryName={labels[0]} /> : null}<span>{labels.length > 1 ? `${labels.length} ${plural}` : selected}</span></span><ChevronDown size={13}/></Button></PopoverTrigger>
     <PopoverContent className={`expertise-options p-0 ${kind === "technology" || kind === "region" ? "nested-picker-options" : ""}`} align="start" onKeyDown={event => {
       if (event.nativeEvent.isComposing) return;
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -60,7 +61,7 @@ function ExpertisePicker({ kind, value, facet, onSelect }: { kind: keyof typeof 
         {visible.map((option, index) => {
           const checked = option.value ? value.includes(option.value) : !value.length;
           return <div id={`${id}-option-${index}`} role="option" aria-selected={checked} data-active={index === activeIndex} key={option.value} className="picker-option" onMouseDown={event => event.preventDefault()} onClick={() => { setActive(index); toggle(option.value); }}>
-            <span className="picker-check" aria-hidden="true">{checked && <Check size={14}/>}</span><span className="facet-option-label">{option.label}</span><FacetCount count={facet ? option.value ? facet.counts[option.countKey] ?? 0 : facet.total : undefined}/>
+            <span className="picker-check" aria-hidden="true">{checked && <Check size={14}/>}</span>{kind === "country" && option.value ? <CountryFlag countryCode={countries.find(country => country.slug === option.value)?.id} countryName={option.label} /> : null}<span className="facet-option-label">{option.label}</span><FacetCount count={facet ? option.value ? facet.counts[option.countKey] ?? 0 : facet.total : undefined}/>
           </div>;
         })}
       </div>

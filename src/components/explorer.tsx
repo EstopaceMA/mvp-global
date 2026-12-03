@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowUpRight, ArrowRight, Globe2, MousePointer2, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CountryFlag } from "@/components/country-flag";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetClose } from "@/components/ui/sheet";
 import { GlobeClient } from "./globe/globe-client";
 import { FilterBar } from "./filter-bar";
@@ -85,7 +86,7 @@ export function Explorer() {
         }}>
         <SheetHeader className="country-sheet-header">
           <div className="country-sheet-heading">
-            <SheetTitle className="country-sheet-title">{country?.name ?? "Find your people."}</SheetTitle>
+            <SheetTitle className="country-sheet-title">{country ? <><CountryFlag countryCode={country.id} countryName={country.name} />{country.name}</> : "Find your people."}</SheetTitle>
             <SheetDescription>{country ? "Extraordinary expertise. Right here." : "A shared passion for what’s possible."}</SheetDescription>
           </div>
           <div className="sheet-actions"><SheetClose asChild><Button variant="ghost" size="icon" aria-label="Close results"><X size={18}/></Button></SheetClose></div>
