@@ -3,8 +3,8 @@
 import Image, { getImageProps } from "next/image";
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from "react";
 import { motion, useSpring, useTransform } from "motion/react";
-import { MapPin } from "lucide-react";
 import { ProfilePortrait } from "@/components/profile-portrait";
+import { CountryFlag } from "@/components/country-flag";
 import { useMedia } from "@/hooks/use-media";
 import { countryById } from "@/lib/catalog";
 import type { MvpProfile } from "@/lib/types";
@@ -118,7 +118,7 @@ function InteractiveIdCard({ profile }: { profile: MvpProfile }) {
                     <div className="mvp-id-brand"><Image src="/mvp-logo.png" alt="" width={44} height={44} sizes="44px" /><p>Microsoft MVP<span>Most Valuable Professional</span></p></div>
                     <div className="mvp-id-identity">
                         <ProfilePortrait profile={profile} className="mvp-id-portrait" sizes="144px" eager />
-                        <div className="mvp-id-details"><h1 ref={name} id="mvp-name" style={{ fontSize: `${Math.min(36, 400 / Math.max(1, [...profile.name].length))}px` }}><span>{profile.name}</span></h1><p className="mvp-id-country"><MapPin size={14} aria-hidden="true" />{countryById.get(profile.countryId)?.name ?? "Country not listed"}</p></div>
+                        <div className="mvp-id-details"><h1 ref={name} id="mvp-name" style={{ fontSize: `${Math.min(36, 400 / Math.max(1, [...profile.name].length))}px` }}><span>{profile.name}</span></h1><p className="mvp-id-country"><CountryFlag countryCode={profile.countryId} countryName={countryById.get(profile.countryId)?.name} />{countryById.get(profile.countryId)?.name ?? "Country not listed"}</p></div>
                         <div className="mvp-id-awards"><h2>Award categories</h2><ul>{profile.awardCategories.map(category => <li key={category}>{category}</li>)}</ul></div>
                     </div>
                     <div className="mvp-id-bottom"><span aria-hidden="true">MVP GLOBAL</span><span className="mvp-id-number">MVP ID · {profile.id}</span></div>
