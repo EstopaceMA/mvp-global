@@ -107,12 +107,6 @@ npm run test:e2e      # desktop + mobile, real WebGL, accessibility checks
 
 The scraper package tests and typechecks independently: `npm --prefix mvp-scraper test` and `npm --prefix mvp-scraper run typecheck`.
 
-### Weekly accessibility audit
-
-The [Accessibility audit](.github/workflows/accessibility-audit.md) agentic workflow runs every Monday and can be started from **Actions → Accessibility audit → Run workflow** on the default branch. It builds the bundled application, uses axe and browser-based keyboard checks against WCAG 2.2 Level AA across the main routes, desktop/mobile layouts, and both themes, and opens at most one issue with new confirmed findings, affected components, severity, and recommended fixes. Already-tracked findings and clean audits create no issue; blocked audits report incomplete coverage in the run rather than claiming success. This sampled audit is not a conformance certification.
-
-Before the first run, enable GitHub Actions and configure the `COPILOT_GITHUB_TOKEN` Actions secret with a token authorized for GitHub Copilot inference. The workflow uses the Copilot engine; this personal repository does not use organization-billed `copilot-requests` permissions. After editing the workflow, run `gh aw compile accessibility-audit` with the [gh-aw extension](https://github.com/github/gh-aw) and include both the Markdown source and generated `.lock.yml` in the change. Review findings manually; the audit does not modify application code.
-
 ## Resources
 
 - [Microsoft MVP directory](https://mvp.microsoft.com/en-US/search?target=Profile&program=MVP) — the data source
