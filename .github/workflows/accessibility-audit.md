@@ -32,6 +32,7 @@ tools:
   edit: false
   bash:
     - "curl --fail --silent --show-error --connect-timeout 2 --max-time 5 --retry 10 --retry-connrefused --retry-all-errors --retry-max-time 60 http://127.0.0.1:3000/"
+    - "npm run start -- --hostname 127.0.0.1 --port 3000"
     - "kill:*"
 steps:
   - name: Set up Node.js
