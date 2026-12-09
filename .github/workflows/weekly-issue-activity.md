@@ -26,10 +26,9 @@ tools:
 
 safe-outputs:
   upload-asset:
-  create-discussion:
+  create-issue:
     title-prefix: "[weekly-issue-activity] "
-    category: "audits"
-    close-older-discussions: true
+    close-older-issues: true
 
 steps:
   - name: Setup Python environment
@@ -95,20 +94,20 @@ Run your Python scripts via bash and verify the charts exist before proceeding.
 
 ## Step 3: Upload Charts
 
-Upload both chart images using the `upload-asset` safe output tool. Collect the returned URLs to embed in the discussion.
+Upload both chart images using the `upload-asset` safe output tool. Collect the returned URLs to embed in the issue.
 
-## Step 4: Create Weekly Discussion
+## Step 4: Create Weekly Issue
 
-Create a discussion with the title format: `Weekly Summary - [YYYY-MM-DD]`
+Create an issue with the title format: `Weekly Summary - [YYYY-MM-DD]`
 
 ### Formatting Guidelines
 
-- Use `###` for main sections, `####` for subsections (discussion title is the h1)
+- Use `###` for main sections, `####` for subsections (issue title is the h1)
 - Wrap long lists in `<details><summary>` collapsible sections
 - Keep critical information (overview, trends, statistics, recommendations) always visible
 - Keep optional detail (full issue lists, verbose breakdowns) in collapsible sections
 
-### Discussion Structure
+### Issue Structure
 
 ```markdown
 ### 📊 Weekly Overview
@@ -155,5 +154,5 @@ Create a discussion with the title format: `Weekly Summary - [YYYY-MM-DD]`
 ## Step 5: Notes
 
 - If fewer than 7 days of data are available, generate charts with available data and note the limited range
-- If no issues exist this week, still create a discussion noting the quiet week
-- Always create the discussion even if charts fail to generate (omit chart sections and explain)
+- If no issues exist this week, still create an issue noting the quiet week
+- Always create the issue even if charts fail to generate (omit chart sections and explain)
